@@ -1,0 +1,58 @@
+{
+  "name": "dsh-bili-audio",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Extract Bilibili audio or video locally from a DSH sidebar page.",
+  "license": "MIT",
+  "icon": "assets/icon.png",
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "bilibili",
+    "yt-dlp",
+    "audio",
+    "video"
+  ],
+  "engines": {
+    "dsh": "^0.3.0-rc.2"
+  },
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./assets/icon.png",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "lib",
+    "python",
+    "cordis.patch.yml",
+    "locale",
+    "assets",
+    "docs",
+    "README.md",
+    "LICENSE",
+    "LICENSE-bili-audio",
+    "NOTICE.md"
+  ],
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "check": "node --check index.js && node --check client.js && npm test"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-locale"
+      ]
+    }
+  }
+}

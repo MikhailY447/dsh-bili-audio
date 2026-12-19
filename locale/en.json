@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Bilibili audio & video",
+    "description": "Save the audio track or the whole video from a Bilibili link to your local machine. The sidebar page shows progress, supports m4a, mp3, opus, wav, and mp4, and can read browser sign-in cookies or a cookies.txt file. Media is processed locally with yt-dlp and ffmpeg; nothing is uploaded to a third-party server."
+  }
+}
