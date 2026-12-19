@@ -18,16 +18,16 @@
 ## 条目模板
 
 在 `awesome-dsh-plugin` 仓库里新增一个文件，路径为
-`data/plugins/<owner>__dsh-bili-audio.yml`。把 `<owner>` 换成实际 GitHub 用户名：
+`data/plugins/MikhailY447__dsh-bili-audio.yml`：
 
 ```yaml
-url: https://github.com/<owner>/dsh-bili-audio
-name: <owner>/dsh-bili-audio
+url: https://github.com/MikhailY447/dsh-bili-audio
+name: MikhailY447/dsh-bili-audio
 category: tools
 description:
   en: Extracts audio or the whole video from Bilibili links locally through a DSH sidebar page.
   zh: 在 DSH 侧栏页面中把 B 站视频的音轨或整段视频保存到本机。
-icon: https://raw.githubusercontent.com/<owner>/dsh-bili-audio/main/assets/icon.png
+icon: https://raw.githubusercontent.com/MikhailY447/dsh-bili-audio/main/assets/icon.png
 ```
 
 提交 PR 时只新增这一个文件，不要手动改生成的 README。

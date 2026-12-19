@@ -4,6 +4,14 @@
   "private": true,
   "type": "module",
   "description": "Extract Bilibili audio or video locally from a DSH sidebar page.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/MikhailY447/dsh-bili-audio.git"
+  },
+  "homepage": "https://github.com/MikhailY447/dsh-bili-audio#readme",
+  "bugs": {
+    "url": "https://github.com/MikhailY447/dsh-bili-audio/issues"
+  },
   "license": "MIT",
   "icon": "assets/icon.png",
   "keywords": [

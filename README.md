@@ -4,6 +4,8 @@
 
 ![插件图标](assets/icon.png)
 
+GitHub 仓库：<https://github.com/MikhailY447/dsh-bili-audio>
+
 ## 功能
 
 - 粘贴视频链接、BV 号、av 号，或者直接粘贴带链接的分享文案。
@@ -21,6 +23,12 @@
 
 ```text
 D:\DSH\dsh-bili-audio
+```
+
+也可以使用 GitHub 源安装（在插件页的“添加插件”或等效安装入口使用）：
+
+```text
+github:MikhailY447/dsh-bili-audio
 ```
 
 插件会出现在左侧栏，名称为 **B站音视频**。
