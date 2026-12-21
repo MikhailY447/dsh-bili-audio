@@ -45,3 +45,16 @@ PIP_INDEX_URL=https://pypi.tuna.tsinghua.edu.cn/simple
 ## 许可
 
 MIT。部分下载逻辑和文案改编自 [bili-audio](https://github.com/MikhailY447/bili-audio)，详见 [NOTICE.md](NOTICE.md) 和 [LICENSE-bili-audio](LICENSE-bili-audio)。
+
+## 支持作者
+
+这个插件免费、开源、无广告。如果它帮你省了点时间，可以自愿请作者喝杯咖啡，金额随意，赞助与否都不影响任何功能。
+
+| 微信 | 支付宝 |
+|---|---|
+| <img src="assets/wechat-pay.jpg" width="260" alt="微信收款二维码" /> | <img src="assets/alipay-pay.jpg" width="260" alt="支付宝收款二维码" /> |
+| 微信「扫一扫」 | 支付宝「扫一扫」 |
+
+看不到图可以点这里：[微信收款码](assets/wechat-pay.jpg) · [支付宝收款码](assets/alipay-pay.jpg)
+
+> 赞助不会增加额外功能，不赞助也不会减少功能。
