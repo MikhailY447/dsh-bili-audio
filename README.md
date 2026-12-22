@@ -1,6 +1,6 @@
 # dsh-bili-audio
 
-在 DeepSeek Harness 的左侧栏里把 B 站视频的声音或整段视频保存到本机。音视频只在本机处理。
+在 DeepSeek Harness 的左侧栏里把 B 站视频的声音或整段视频保存到本机，也可以播放本机的音频和视频。音视频只在本机处理。
 
 ![插件图标](assets/icon.png)
 
@@ -20,6 +20,8 @@ github:MikhailY447/dsh-bili-audio
 4. 点 **下载**。
 
 账号可用浏览器登录态（Edge / Chrome / Firefox）或 `cookies.txt`。只保存你本来就有权观看的内容。
+
+页面顶部切到 **本地播放**，可以点击选择或直接拖入本机的音频、视频文件；文件只在本机播放，不会上传。
 
 ## 运行环境
 

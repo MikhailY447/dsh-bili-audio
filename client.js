@@ -64,6 +64,20 @@ window.__ModuleLoader__.load({
       opening: '正在打开…',
       skippedNote: '文件已存在，跳过下载。',
       probeTitle: '视频信息',
+      tabListLabel: '切换功能',
+      tabDownload: '下载',
+      tabPlayer: '本地播放',
+      downloadRunning: '下载进行中',
+      playerSubtitle: '在本机播放音频或视频文件，文件不会上传。',
+      dropTitle: '把音频或视频拖到这里',
+      dropHint: '也可以点击选择本地文件',
+      chooseFile: '选择文件',
+      dropFormats: '支持浏览器能播放的常见格式，比如 mp4、webm、mp3、m4a、wav',
+      dropActive: '松开即可播放',
+      changeFile: '更换文件',
+      mediaLoaded: '已载入',
+      errorMediaType: '请选择音频或视频文件。',
+      errorMediaPlayback: '浏览器无法播放这个文件，可能是格式或编码不受支持。',
       errorConnection: '无法连接插件后台，请确认插件已启用。',
       errorInputRequired: '先把视频链接贴到上面。',
       errorCookieRequired: '选择 cookies.txt 后，请填写文件路径。',
@@ -150,6 +164,20 @@ window.__ModuleLoader__.load({
       opening: 'Opening…',
       skippedNote: 'The file already existed, so the download was skipped.',
       probeTitle: 'Video information',
+      tabListLabel: 'Switch between download and local playback',
+      tabDownload: 'Download',
+      tabPlayer: 'Local playback',
+      downloadRunning: 'A download is running',
+      playerSubtitle: 'Play audio or video files from this machine. The file is not uploaded.',
+      dropTitle: 'Drop an audio or video file here',
+      dropHint: 'Or click to choose a local file',
+      chooseFile: 'Choose file',
+      dropFormats: 'Common browser-playable formats such as mp4, webm, mp3, m4a, and wav',
+      dropActive: 'Release to play',
+      changeFile: 'Change file',
+      mediaLoaded: 'Loaded',
+      errorMediaType: 'Choose an audio or video file.',
+      errorMediaPlayback: 'This file could not be played. Its format or codec may not be supported by the browser.',
       errorConnection: 'Cannot reach the plugin host. Check that the plugin is enabled.',
       errorInputRequired: 'Paste a video link first.',
       errorCookieRequired: 'Choose a cookies.txt file for the cookies account mode.',
@@ -212,6 +240,8 @@ window.__ModuleLoader__.load({
       'auth-required': 'errorAuthRequired',
       'cookie-read': 'errorCookieRead',
       'cookie-file': 'errorCookieFile',
+      'media-type': 'errorMediaType',
+      'media-playback': 'errorMediaPlayback',
       'rate-limited': 'errorRateLimited',
       unavailable: 'errorUnavailable',
       network: 'errorNetwork',
@@ -334,6 +364,26 @@ window.__ModuleLoader__.load({
         : `${minutes}:${String(seconds).padStart(2, '0')}`;
     }
 
+    const MEDIA_EXTENSIONS =
+      /\.(mp4|m4v|webm|ogv|mov|mkv|avi|flv|mp3|m4a|aac|wav|flac|oga|ogg|opus|weba)$/i;
+    const AUDIO_EXTENSIONS = /\.(mp3|m4a|aac|wav|flac|oga|ogg|opus|weba)$/i;
+
+    function isMediaFile(file) {
+      const type = String(file?.type || '').toLowerCase();
+      return (
+        type.startsWith('video/') ||
+        type.startsWith('audio/') ||
+        MEDIA_EXTENSIONS.test(String(file?.name || ''))
+      );
+    }
+
+    function mediaKind(file) {
+      const type = String(file?.type || '').toLowerCase();
+      if (type.startsWith('audio/')) return 'audio';
+      if (type.startsWith('video/')) return 'video';
+      return AUDIO_EXTENSIONS.test(String(file?.name || '')) ? 'audio' : 'video';
+    }
+
     function runtimeStageText(runtime, t) {
       const key = RUNTIME_STAGE_KEYS[runtime?.stage?.code];
       return key ? t(key) : '';
@@ -378,6 +428,25 @@ window.__ModuleLoader__.load({
         h('path', { d: 'M12 3v11' }),
         h('path', { d: 'm7.5 10 4.5 4.5 4.5-4.5' }),
         h('path', { d: 'M5 19h14' }),
+      );
+    }
+
+    function MediaDropIcon({ size = 40 }) {
+      return h(
+        'svg',
+        {
+          viewBox: '0 0 48 48',
+          width: size,
+          height: size,
+          fill: 'none',
+          stroke: 'currentColor',
+          strokeWidth: 2,
+          strokeLinecap: 'round',
+          strokeLinejoin: 'round',
+          'aria-hidden': true,
+        },
+        h('rect', { x: 5, y: 9, width: 38, height: 28, rx: 8 }),
+        h('path', { d: 'M20 17 30 24 20 31Z', fill: 'currentColor', stroke: 'none' }),
       );
     }
 
@@ -577,7 +646,13 @@ window.__ModuleLoader__.load({
       const [notice, setNotice] = useState(null);
       const [connectionError, setConnectionError] = useState(null);
       const [openBusy, setOpenBusy] = useState(null);
+      const [tab, setTab] = useState('download');
+      const [media, setMedia] = useState(null);
+      const [dragActive, setDragActive] = useState(false);
+      const [mediaError, setMediaError] = useState(null);
       const hydratedRef = useRef(false);
+      const mediaInputRef = useRef(null);
+      const mediaElementRef = useRef(null);
 
       useEffect(() => {
         let stopped = false;
@@ -643,7 +718,26 @@ window.__ModuleLoader__.load({
         };
       }, []);
 
+      useEffect(() => {
+        return () => {
+          if (media?.url) URL.revokeObjectURL(media.url);
+        };
+      }, [media]);
+
+      useEffect(() => {
+        if (tab !== 'player' && mediaElementRef.current) {
+          mediaElementRef.current.pause();
+        }
+      }, [tab]);
+
+      useEffect(() => {
+        if (media?.url) {
+          mediaElementRef.current?.focus();
+        }
+      }, [media?.url]);
+
       const site = host?.site ?? { id: 'bilibili', formats: ['m4a'], accounts: ['none'] };
+      const ready = Boolean(host && hydrated);
       const runtime = host?.runtime ?? null;
       const active = host?.active ?? null;
       const recent = Array.isArray(host?.recent) ? host.recent : [];
@@ -751,41 +845,66 @@ window.__ModuleLoader__.load({
         }
       };
 
+      const openMediaPicker = () => {
+        mediaInputRef.current?.click();
+      };
+
+      const chooseMediaFile = (file) => {
+        if (!file || !isMediaFile(file)) {
+          setMediaError({ code: 'media-type', message: '' });
+          return;
+        }
+        setMediaError(null);
+        try {
+          const url = URL.createObjectURL(file);
+          setMedia({ file, url, kind: mediaKind(file) });
+        } catch (error) {
+          setMediaError({
+            code: 'media-playback',
+            message: error instanceof Error ? error.message : String(error),
+          });
+        }
+      };
+
+      const onMediaInputChange = (event) => {
+        const file = event.target.files && event.target.files[0];
+        event.target.value = '';
+        if (file) chooseMediaFile(file);
+      };
+
+      const onDropZoneDragOver = (event) => {
+        if (!event.dataTransfer?.types?.includes('Files')) return;
+        event.preventDefault();
+        setDragActive(true);
+      };
+
+      const onDropZoneDragLeave = (event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setDragActive(false);
+      };
+
+      const onDropZoneDrop = (event) => {
+        if (!event.dataTransfer?.types?.includes('Files')) return;
+        event.preventDefault();
+        setDragActive(false);
+        const file = event.dataTransfer.files && event.dataTransfer.files[0];
+        if (file) chooseMediaFile(file);
+      };
+
+      const onMediaError = (event) => {
+        const mediaError = event.currentTarget?.error;
+        setMediaError({
+          code: 'media-playback',
+          message:
+            mediaError && typeof mediaError.message === 'string' ? mediaError.message : '',
+        });
+      };
+
       const head = h(
         'header',
         { className: 'dsh-bili-audio-head' },
         h('h2', { className: 'dsh-bili-audio-title' }, t('title')),
-        h('p', { className: 'dsh-bili-audio-sub' }, t('subtitle')),
+        h('p', { className: 'dsh-bili-audio-sub' }, t(tab === 'player' ? 'playerSubtitle' : 'subtitle')),
       );
-
-      if (!host || !hydrated) {
-        return h(
-          'div',
-          { className: 'dsh-bili-audio-page' },
-          h('style', null, CSS),
-          h(
-            'div',
-            { className: 'dsh-bili-audio-shell' },
-            head,
-            connectionError
-              ? h(ErrorBlock, { t, error: connectionError })
-              : h(
-                  'div',
-                  {
-                    className: 'dsh-bili-audio-card',
-                    role: 'status',
-                    'aria-busy': true,
-                  },
-                  h(
-                    'div',
-                    { className: 'dsh-bili-audio-loading' },
-                    h('span', { className: 'dsh-bili-audio-spinner', 'aria-hidden': true }),
-                    h('span', null, t('loading')),
-                  ),
-                ),
-          ),
-        );
-      }
 
       const metadataParts = [];
       if (probe && probe.uploader) metadataParts.push(String(probe.uploader));
@@ -1020,29 +1139,241 @@ window.__ModuleLoader__.load({
           ? h(ErrorBlock, { t, error: runtime.error })
           : null;
 
+      const tabBar = h(
+        'div',
+        {
+          className: 'dsh-bili-audio-tabs',
+          role: 'group',
+          'aria-label': t('tabListLabel'),
+        },
+        h(
+          'button',
+          {
+            type: 'button',
+            id: 'dsh-bili-audio-tab-download',
+            className:
+              'dsh-bili-audio-tab' + (tab === 'download' ? ' dsh-bili-audio-tabActive' : ''),
+            'aria-pressed': tab === 'download',
+            'aria-controls': 'dsh-bili-audio-panel-download',
+            onClick: () => {
+              setTab('download');
+              setDragActive(false);
+            },
+          },
+          t('tabDownload'),
+          active
+            ? h('span', {
+                className: 'dsh-bili-audio-spinner',
+                'aria-hidden': true,
+              })
+            : null,
+          active
+            ? h('span', { className: 'dsh-bili-audio-visuallyHidden' }, t('downloadRunning'))
+            : null,
+        ),
+        h(
+          'button',
+          {
+            type: 'button',
+            id: 'dsh-bili-audio-tab-player',
+            className:
+              'dsh-bili-audio-tab' + (tab === 'player' ? ' dsh-bili-audio-tabActive' : ''),
+            'aria-pressed': tab === 'player',
+            'aria-controls': 'dsh-bili-audio-panel-player',
+            onClick: () => {
+              setTab('player');
+              setDragActive(false);
+            },
+          },
+          t('tabPlayer'),
+        ),
+      );
+
+      const mediaBar = media
+        ? h(
+            'div',
+            { className: 'dsh-bili-audio-mediaBar' },
+            h(
+              'div',
+              { className: 'dsh-bili-audio-mediaInfo' },
+              h(
+                'p',
+                { className: 'dsh-bili-audio-mediaName', title: media.file.name },
+                media.file.name,
+              ),
+              h('p', { className: 'dsh-bili-audio-mediaMeta' }, formatBytes(media.file.size)),
+            ),
+            h(
+              'button',
+              {
+                type: 'button',
+                className: 'dsh-bili-audio-btn dsh-bili-audio-btnSmall',
+                onClick: openMediaPicker,
+              },
+              t('changeFile'),
+            ),
+          )
+        : null;
+
+      const mediaPlayer = media
+        ? media.kind === 'audio'
+          ? h('audio', {
+              key: media.url,
+              ref: mediaElementRef,
+              className: 'dsh-bili-audio-mediaAudio',
+              src: media.url,
+              'aria-label': media.file.name,
+              tabIndex: 0,
+              controls: true,
+              preload: 'metadata',
+              onError: onMediaError,
+            })
+          : h('video', {
+              key: media.url,
+              ref: mediaElementRef,
+              className: 'dsh-bili-audio-mediaVideo',
+              src: media.url,
+              'aria-label': media.file.name,
+              tabIndex: 0,
+              controls: true,
+              preload: 'metadata',
+              playsInline: true,
+              onError: onMediaError,
+            })
+        : null;
+
+      const dropButton = h(
+        'button',
+        {
+          type: 'button',
+          className: 'dsh-bili-audio-dropButton',
+          onClick: openMediaPicker,
+        },
+        h('span', { className: 'dsh-bili-audio-dropIcon' }, h(MediaDropIcon, { size: 38 })),
+        h('span', { className: 'dsh-bili-audio-dropTitle' }, t('dropTitle')),
+        h('span', { className: 'dsh-bili-audio-dropHint' }, t('dropHint')),
+        h('span', { className: 'dsh-bili-audio-dropCta' }, t('chooseFile')),
+        h('span', { className: 'dsh-bili-audio-dropFormats' }, t('dropFormats')),
+      );
+
+      const dropZone = h(
+        'div',
+        {
+          className:
+            'dsh-bili-audio-dropZone' +
+            (media ? ' dsh-bili-audio-dropZoneHasMedia' : '') +
+            (dragActive ? ' dsh-bili-audio-dropZoneActive' : ''),
+          onDragOver: onDropZoneDragOver,
+          onDragLeave: onDropZoneDragLeave,
+          onDrop: onDropZoneDrop,
+        },
+        media
+          ? h('div', { className: 'dsh-bili-audio-mediaContent' }, mediaBar, mediaPlayer)
+          : dropButton,
+        dragActive
+          ? h(
+              'div',
+              { className: 'dsh-bili-audio-dropOverlay', 'aria-hidden': true },
+              t('dropActive'),
+            )
+          : null,
+      );
+
+      const downloadPanel = h(
+        'div',
+        {
+          id: 'dsh-bili-audio-panel-download',
+          className: 'dsh-bili-audio-panel',
+          hidden: tab !== 'download',
+          'aria-labelledby': 'dsh-bili-audio-tab-download',
+        },
+        ready
+          ? h(
+              'div',
+              { className: 'dsh-bili-audio-panelContent' },
+              connectionError ? h(ErrorBlock, { t, error: connectionError }) : null,
+              form,
+              notice ? h(ErrorBlock, { t, error: notice }) : null,
+              runtimeError,
+              latest
+                ? h(JobCard, {
+                    t,
+                    job: latest,
+                    runtime,
+                    isActive: Boolean(active) && latest.id === active.id,
+                    openBusy,
+                    onCancel: cancelJob,
+                    onOpen: openJob,
+                  })
+                : null,
+            )
+          : connectionError
+            ? h(ErrorBlock, { t, error: connectionError })
+            : h(
+                'div',
+                {
+                  className: 'dsh-bili-audio-card',
+                  role: 'status',
+                  'aria-busy': true,
+                },
+                h(
+                  'div',
+                  { className: 'dsh-bili-audio-loading' },
+                  h('span', { className: 'dsh-bili-audio-spinner', 'aria-hidden': true }),
+                  h('span', null, t('loading')),
+                ),
+              ),
+      );
+
+      const playerPanel = h(
+        'div',
+        {
+          id: 'dsh-bili-audio-panel-player',
+          className: 'dsh-bili-audio-panel',
+          hidden: tab !== 'player',
+          'aria-labelledby': 'dsh-bili-audio-tab-player',
+        },
+        h('input', {
+          ref: mediaInputRef,
+          type: 'file',
+          accept: 'audio/*,video/*',
+          className: 'dsh-bili-audio-visuallyHidden',
+          'aria-hidden': true,
+          tabIndex: -1,
+          onChange: onMediaInputChange,
+        }),
+        dropZone,
+        mediaError ? h(ErrorBlock, { t, error: mediaError }) : null,
+        h(
+          'p',
+          {
+            className: 'dsh-bili-audio-visuallyHidden',
+            role: 'status',
+            'aria-live': 'polite',
+          },
+          media ? `${t('mediaLoaded')} ${media.file.name}` : '',
+        ),
+      );
+
+      const preventFileDrop = (event) => {
+        if (event.dataTransfer?.types?.includes('Files')) event.preventDefault();
+      };
+
       return h(
         'div',
-        { className: 'dsh-bili-audio-page' },
+        {
+          className: 'dsh-bili-audio-page',
+          onDragOver: preventFileDrop,
+          onDrop: preventFileDrop,
+        },
         h('style', null, CSS),
         h(
           'div',
           { className: 'dsh-bili-audio-shell' },
           head,
-          connectionError ? h(ErrorBlock, { t, error: connectionError }) : null,
-          form,
-          notice ? h(ErrorBlock, { t, error: notice }) : null,
-          runtimeError,
-          latest
-            ? h(JobCard, {
-                t,
-                job: latest,
-                runtime,
-                isActive: Boolean(active) && latest.id === active.id,
-                openBusy,
-                onCancel: cancelJob,
-                onOpen: openJob,
-              })
-            : null,
+          tabBar,
+          downloadPanel,
+          playerPanel,
         ),
       );
     }
@@ -1054,6 +1385,35 @@ window.__ModuleLoader__.load({
 .dsh-bili-audio-head{display:flex;flex-direction:column;gap:4px;}
 .dsh-bili-audio-title{margin:0;font-size:18px;line-height:26px;font-weight:600;letter-spacing:-.01em;}
 .dsh-bili-audio-sub{margin:0;font-size:13px;line-height:20px;color:var(--dsw-alias-label-secondary);}
+.dsh-bili-audio-tabs{display:inline-flex;align-self:flex-start;gap:4px;padding:4px;border:1px solid var(--dsw-alias-border-l1);border-radius:10px;background:var(--dsw-alias-bg-layer-1);}
+.dsh-bili-audio-tab{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:32px;padding:0 12px;border:1px solid transparent;border-radius:var(--dsw-radius-sm,8px);background:transparent;color:var(--dsw-alias-label-secondary);font:inherit;font-size:13px;line-height:20px;font-weight:500;cursor:pointer;}
+.dsh-bili-audio-tab:hover{color:var(--dsw-alias-label-primary);}
+.dsh-bili-audio-tab:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:2px;}
+.dsh-bili-audio-tabActive{border-color:var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-primary);font-weight:600;}
+.dsh-bili-audio-tab .dsh-bili-audio-spinner{width:10px;height:10px;}
+.dsh-bili-audio-panel{display:flex;flex-direction:column;gap:14px;min-width:0;}
+.dsh-bili-audio-panel[hidden]{display:none;}
+.dsh-bili-audio-panelContent{display:flex;flex-direction:column;gap:14px;min-width:0;}
+.dsh-bili-audio-dropZone{position:relative;display:flex;align-items:center;justify-content:center;min-height:400px;border:1.5px dashed var(--dsw-alias-border-l2);border-radius:12px;background:var(--dsw-alias-bg-layer-1);transition:border-color .15s ease,background-color .15s ease;}
+.dsh-bili-audio-dropZoneActive{border-color:var(--dsw-alias-brand-primary);background:var(--dsw-alias-bg-layer-2);}
+.dsh-bili-audio-dropZoneHasMedia{align-items:stretch;justify-content:flex-start;min-height:0;padding:12px;border-style:solid;}
+.dsh-bili-audio-dropButton{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;width:100%;min-height:400px;padding:28px;border:0;border-radius:11px;background:transparent;color:var(--dsw-alias-label-primary);font:inherit;text-align:center;cursor:pointer;}
+.dsh-bili-audio-dropButton:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:-2px;}
+.dsh-bili-audio-dropIcon{display:inline-flex;align-items:center;justify-content:center;width:72px;height:72px;border-radius:50%;background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-brand-primary);}
+.dsh-bili-audio-dropTitle{font-size:16px;line-height:24px;font-weight:600;}
+.dsh-bili-audio-dropHint{font-size:13px;line-height:20px;color:var(--dsw-alias-label-secondary);}
+.dsh-bili-audio-dropCta{display:inline-flex;align-items:center;justify-content:center;min-height:34px;padding:0 14px;border-radius:var(--dsw-radius-md,8px);background:var(--dsw-alias-button-primary-fill);color:var(--dsw-alias-label-primary-foreground);font-size:13px;line-height:20px;font-weight:600;}
+.dsh-bili-audio-dropFormats{font-size:12px;line-height:18px;color:var(--dsw-alias-label-secondary);}
+.dsh-bili-audio-dropOverlay{position:absolute;inset:0;z-index:2;display:flex;align-items:center;justify-content:center;border-radius:inherit;background:var(--dsw-alias-bg-overlay);color:var(--dsw-alias-brand-primary);font-size:14px;font-weight:600;pointer-events:none;}
+.dsh-bili-audio-mediaContent{display:flex;flex-direction:column;gap:12px;width:100%;min-width:0;}
+.dsh-bili-audio-mediaBar{display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0;}
+.dsh-bili-audio-mediaInfo{display:flex;flex-direction:column;gap:2px;min-width:0;}
+.dsh-bili-audio-mediaName{margin:0;overflow:hidden;font-size:13px;line-height:19px;font-weight:600;text-overflow:ellipsis;white-space:nowrap;}
+.dsh-bili-audio-mediaMeta{margin:0;font-size:12px;line-height:18px;color:var(--dsw-alias-label-secondary);}
+.dsh-bili-audio-mediaVideo{display:block;width:100%;max-height:68vh;border-radius:8px;background:var(--dsw-alias-bg-base);}
+.dsh-bili-audio-mediaAudio{display:block;width:100%;margin:16px 0 8px;}
+.dsh-bili-audio-mediaVideo:focus-visible,.dsh-bili-audio-mediaAudio:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:2px;}
+.dsh-bili-audio-visuallyHidden{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;white-space:nowrap;border:0;clip-path:inset(50%);}
 .dsh-bili-audio-card{display:flex;flex-direction:column;gap:14px;min-width:0;padding:18px;border:1px solid var(--dsw-alias-border-l1);border-radius:12px;background:var(--dsw-alias-bg-layer-1);}
 .dsh-bili-audio-field{display:flex;flex-direction:column;gap:6px;min-width:0;}
 .dsh-bili-audio-fieldLabel{font-size:12px;line-height:18px;font-weight:600;color:var(--dsw-alias-label-primary);}
@@ -1111,6 +1471,8 @@ window.__ModuleLoader__.load({
   .dsh-bili-audio-grid{grid-template-columns:1fr;}
   .dsh-bili-audio-row{align-items:stretch;flex-direction:column;}
   .dsh-bili-audio-row>.dsh-bili-audio-btn{width:100%;}
+  .dsh-bili-audio-dropZone,.dsh-bili-audio-dropButton{min-height:300px;}
+  .dsh-bili-audio-dropButton{padding:20px;}
 }
 @media (pointer:coarse){
   .dsh-bili-audio-input,.dsh-bili-audio-select{font-size:16px;}
@@ -1118,6 +1480,7 @@ window.__ModuleLoader__.load({
 @media (prefers-reduced-motion:reduce){
   .dsh-bili-audio-spinner{animation:none;}
   .dsh-bili-audio-progressBar{transition:none;}
+  .dsh-bili-audio-dropZone{transition:none;}
   .dsh-bili-audio-progressIndeterminate .dsh-bili-audio-progressBar{animation:none;width:100%;opacity:.5;}
 }
 `;

@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Extract Bilibili audio or video locally from a DSH sidebar page.",
+  "description": "Extract Bilibili audio or video and play local media from a DSH sidebar page.",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/MikhailY447/dsh-bili-audio.git"

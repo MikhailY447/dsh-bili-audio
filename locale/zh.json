@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "B站音视频提取",
-    "description": "把 B 站视频的音轨或整段视频保存到本机。侧栏页面显示下载进度，支持 m4a、mp3、opus、wav、mp4，可使用浏览器登录态或 cookies.txt。音视频由本机的 yt-dlp 和 ffmpeg 处理，不上传到第三方服务器。"
+    "description": "把 B 站视频的音轨或整段视频保存到本机，也可以播放本机音频和视频文件。侧栏页面显示下载进度，支持 m4a、mp3、opus、wav、mp4，可使用浏览器登录态或 cookies.txt。音视频由本机的 yt-dlp 和 ffmpeg 处理，不上传到第三方服务器。"
   }
 }
